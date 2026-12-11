@@ -34,8 +34,8 @@ test("disconnect does not cancel or duplicate an Agent execution", async () => {
   const first = new TextDecoder().decode(value);
   const frame = JSON.parse(first.split("data: ")[1]!.split("\n")[0]!);
   await reader.cancel(); release();
-  const { data: session } = await host.request(`/api/controllers/${agent.id}/sessions`, "POST", {});
-  const path = `/api/controllers/${agent.id}/sessions/${session.id}/threads/${frame.threadId}/streams`;
+  const { data: session } = await host.request(`/api/agents/${agent.id}/sessions`, "POST", {});
+  const path = `/api/agents/${agent.id}/sessions/${session.id}/threads/${frame.threadId}/streams`;
   await expect.poll(async () => (await host.request(path)).data.items[0]?.status).toBe("completed");
   expect(model.calls).toHaveLength(1);
 });
@@ -49,7 +49,7 @@ test("Agent stream returns state envelopes and completes with one model call", a
   });
   expect(response.headers.get("content-type")).toContain("text/event-stream");
   const data = await response.text();
-  expect(data).toContain("event: state_changed");
+  expect(data).toContain("event: state.changed");
   expect(data).toContain('"payload":{"state":');
   expect(data).toContain("answer");
   expect(data).toContain('"status":"completed"');
@@ -68,7 +68,7 @@ test("Agent SSE delivers large snapshots without failing a fast viewer or the st
   const final = frames.at(-1)!;
   expect(final.payload.state).toMatchObject({ status: "completed", error: null });
   expect(final.payload.state.messages.at(-1).content[0].text.length).toBe(4 * 1024 * 1024 + 1024);
-  const c = `/api/controllers/${agent.id}`;
+  const c = `/api/agents/${agent.id}`;
   const { data: session } = await host.request(c + "/sessions", "POST", {});
   const path = c + `/sessions/${session.id}/threads/${final.threadId}/streams`;
   await expect.poll(async () => (await host.request(path)).data.items[0]?.status).toBe("completed");
@@ -78,7 +78,7 @@ test("Agent SSE delivers large snapshots without failing a fast viewer or the st
 test("Session SSE initial snapshot and reconnect do not submit input", async () => {
   const host = await start(); server = host.server;
   const { data: [agent] } = await host.request("/api/agents");
-  const c = `/api/controllers/${agent.controllerId}`;
+  const c = `/api/agents/${agent.id}`;
   const { data: session } = await host.request(c + "/sessions", "POST", {});
   const s = c + "/sessions/" + session.id;
   for (let i = 0; i < 2; i++) {
@@ -101,7 +101,7 @@ test("provider failure details are safe in state GET, execution records and SSE"
   });
   const data = await streamed.text();
   expect(data).toContain('"source":"provider"'); expect(data).not.toContain("sentinel secret credential");
-  const c = `/api/controllers/${agent.id}`;
+  const c = `/api/agents/${agent.id}`;
   const { data: session } = await host.request(c + "/sessions", "POST", {});
   const s = c + "/sessions/" + session.id;
   const { data: thread } = await host.request(s + "/threads", "POST", {});

@@ -103,10 +103,21 @@ fn parse(patch: &str) -> Result<Vec<Change<'_>>> {
                 index += 1;
                 let mut edits = Vec::new();
                 let mut before = Vec::new();
+                // Models often drop the space on empty context lines; keep them only between hunk lines.
+                let mut blanks = 0;
                 while let Some(line) = lines.get(index) {
+                    if line.is_empty() {
+                        blanks += 1;
+                        index += 1;
+                        continue;
+                    }
                     let Some(&prefix @ (b' ' | b'-' | b'+')) = line.as_bytes().first() else {
                         break;
                     };
+                    for _ in 0..std::mem::take(&mut blanks) {
+                        edits.push((b' ', ""));
+                        before.push("");
+                    }
                     let text = &line[1..];
                     edits.push((prefix, text));
                     if prefix != b'+' {
@@ -668,6 +679,37 @@ pub fn find_patch_targets(root: String, patch: String) -> AsyncTask<FileTask> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_hunk_lines_are_context_between_edits_and_ignored_after() -> Result<()> {
+        let patch = "*** Begin Patch
+*** Update File: a.ts
+@@
+ one
+
+-two
++TWO
+
+*** Update File: b.ts
+@@
+-x
++y
+*** End Patch
+";
+        let changes = parse(patch)?;
+        assert_eq!(changes.len(), 2);
+        let Change::Update(_, hunks) = &changes[0] else { panic!("expected update") };
+        assert_eq!(update_text("one
+
+two
+three
+", hunks, "a.ts")?, "one
+
+TWO
+three
+");
+        Ok(())
+    }
 
     #[test]
     fn cancellation_after_staging_preserves_original_and_cleans_up() -> Result<()> {

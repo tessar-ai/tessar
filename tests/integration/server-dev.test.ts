@@ -69,7 +69,7 @@ registerHooks({ resolve(specifier, context, next) {
     expect((await agents.json())[0].id).toBe("cli-assistant");
     expect(agents.headers.get("x-host")).toBe("fastify");
     expect(await fetch(url + "/t/health").then(response => response.json())).toEqual({ ok: true });
-    expect(await (await fetch(url + "/t/api/controllers")).json()).toEqual([]);
+    expect((await (await fetch(url + "/t/api/agents/cli-assistant")).json()).links).toEqual({});
     const result = await fetch(url + "/t/api/agents/cli-assistant/generate", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: "hi" }),
     });

@@ -80,7 +80,7 @@ it("retries transient failures as a single tool call through an Agent alias", as
     expect(records.tools[0]).toMatchObject({ status: "succeeded", toolCallId: "call-0" });
     expect(attempts).toEqual(Array(3).fill({ id: records.tools[0]!.id, index: 0 }));
     expect(events.filter((event) => event.type === toolHooks.start)).toHaveLength(1);
-    expect(events.filter((event) => event.type === toolHooks.error)).toHaveLength(0);
+    expect(events.filter((event) => event.type === toolHooks.end && event.payload.error)).toHaveLength(0);
     expect(harness.provider.calls).toHaveLength(2);
     expect(harness.provider.calls[1]!.messages.filter((message) => message.role === "tool"))
       .toMatchObject([{ toolCallId: "call-0", content: [{ type: "text", text: "done" }] }]);
@@ -756,3 +756,31 @@ it.each([1, 2])(
     }
   },
 );
+
+it("runs an exclusive tool alone, after earlier calls and before later ones", async () => {
+  const log: string[] = [];
+  let active = 0;
+  const run = async (label: string) => {
+    log.push((active++ ? "overlap:" : "start:") + label);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    active--;
+    return label;
+  };
+  const work = createTool({ name: "work", description: "Work", schema: z.object({ index: z.number() }), execute: ({ index }) => run("work" + index) });
+  const write = createTool({ name: "write", description: "Write", schema: z.object({ index: z.number() }), exclusive: true, execute: ({ index }) => run("write" + index) });
+  const calls = ["work", "work", "write", "work"].map((name, index) => ({
+    type: "tool-call" as const, toolCallId: "call-" + index, name, arguments: { index },
+  }));
+  const harness = await AgentHarness.create({
+    tools: { work, write },
+    modelScripts: [{ response: { message: MessageCodec.encode(new AssistantMessage(calls)) } }, { text: "done" }],
+  });
+  try {
+    await (await start(harness)).collected;
+    expect(log).toEqual(["start:work0", "overlap:work1", "start:write2", "start:work3"]);
+    expect(write.exclusive).toBe(true);
+    expect(work.exclusive).toBe(false);
+  } finally {
+    await harness.dispose();
+  }
+});

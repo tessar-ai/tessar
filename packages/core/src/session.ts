@@ -437,15 +437,7 @@ export class Session {
       },
     });
     this.selectedModel = next;
-    if (modelChanged) this.notify(sessionHooks.modelChanged, payload);
-    if (optionsChanged)
-      this.notify(sessionHooks.model.optionsChanged, {
-        model: next.ref,
-        ...(payload.previousOptions !== undefined
-          ? { previousOptions: payload.previousOptions }
-          : {}),
-        ...(payload.options !== undefined ? { options: payload.options } : {}),
-      });
+    this.notify(sessionHooks.model.changed, payload);
   }
   subscribe(observer: Observer): () => void;
   subscribe<N extends AnyEvent>(
@@ -554,7 +546,7 @@ export class Session {
         await this.persist({ selectedThreadId: thread.id });
         this.selection = thread;
         await this.restoreState();
-        this.notify(sessionHooks.threadSwitched, {
+        this.notify(sessionHooks.thread.switched, {
           previousThreadId,
           threadId: id,
         });
@@ -705,7 +697,7 @@ export class Session {
           release,
         });
         queued = true;
-        this.notify(sessionHooks.inputQueued, { receipt });
+        this.notify(sessionHooks.input.queued, { receipt });
         this.publishState();
         queueMicrotask(() => this.pump());
         return receipt;
@@ -722,7 +714,7 @@ export class Session {
   private discard(cause: string): void {
     for (const entry of this.queue.splice(0)) {
       entry.release();
-      this.notify(sessionHooks.inputDiscarded, {
+      this.notify(sessionHooks.input.discarded, {
         receipt: entry.receipt,
         cause,
       });

@@ -42,7 +42,6 @@ export function payloadTooLarge(limit: number): TessarServerError {
 
 export const ROUTE_PARAM = {
   AGENT_ID: "agentId",
-  CONTROLLER_ID: "controllerId",
   SESSION_ID: "sessionId",
   THREAD_ID: "threadId",
   STREAM_ID: "streamId",
@@ -71,6 +70,7 @@ const ERROR_STATUS_BY_CODE = new Map<string, number>([
   ].map(code => [code, HTTP_STATUS.BAD_REQUEST] as const),
   ...[
     HTTP_ERROR_CODE.NOT_FOUND, SERVER_ERROR_CODE.AGENT_NOT_FOUND, SERVER_ERROR_CODE.CONTROLLER_NOT_FOUND,
+    SERVER_ERROR_CODE.SESSIONS_NOT_SUPPORTED,
     "CheckpointNotFound", "InterruptNotFound", "StreamNotFound", "ThreadNotFound",
   ].map(code => [code, HTTP_STATUS.NOT_FOUND] as const),
   ...[

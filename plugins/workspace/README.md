@@ -25,8 +25,8 @@ const controller = new Controller({
 await controller.initialize();
 ```
 
-The plugin registers `apply_patch`, `edit_file`, `read_file` and `exec_command` during
-Controller initialization. Set per-tool options in the optional second argument.
+The plugin registers `apply_patch`, `edit_file` and `read_file` during Controller
+initialization, plus `exec_command` when enabled. Set per-tool options in the optional second argument.
 
 ```ts
 const workspace = new WorkspacePlugin(root, {
@@ -97,8 +97,15 @@ const workspace = new WorkspacePlugin(root, {
 const tools = { exec_command: createExecCommand({ root, timeoutMs: 60_000 }) };
 ```
 
-Set `tools.exec_command` to `false` to disable it on the plugin. Commands run
-with the host application's permissions and environment.
+`apply_patch`, `edit_file` and `exec_command` are exclusive tools: when the
+model requests several calls in one turn, each of them runs alone, so a command
+never observes a half-written file. `read_file` calls can run together.
+`exec_command` is disabled on the plugin unless `tools.exec_command` is set to
+`true` or an options object. Commands run with the host application's
+operating-system permissions, so use `tool.before` for policy and approval.
+The command inherits only basic host variables such as `PATH`, `HOME` (or
+`USERPROFILE`), the locale and the temporary directory. Pass `env` to add
+variables, for example `env: { NODE_ENV: "test" }`.
 
 ## `read_file`
 

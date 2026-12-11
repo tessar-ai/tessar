@@ -69,7 +69,7 @@ Use `backend.records.append/get/list` for independent JSON entries, or
 `tessar.storage.records` in a plugin after Controller initialization. One
 `tessar_records` table in the configured schema stores these entries separately
 from checkpoints. Initialization adds the table/indexes to existing stores.
-See [independent records](../../../examples/guide/storage.md#store-independent-json-records)
+See [independent records](../../../examples/guide/guides/storage.md)
 for parameters, scope filtering, duplicate identity behavior and pagination.
 Record data has the same native JSONB limits as other stored state; PostgreSQL
 rejects U+0000 and invalid Unicode surrogate strings, preserving its driver error.

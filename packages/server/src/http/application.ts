@@ -40,6 +40,7 @@ export class ServerApplication {
           const scope = this.config.auth ? await authenticate(input, this.config.auth) : undefined;
           const result = await handleEndpoint(this.runtime, endpoint, {
             scope,
+            prefix: this.config.prefix ?? "",
             param: name => {
               const value = match.pathname.groups[name];
               if (value === undefined) return;

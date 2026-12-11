@@ -119,10 +119,10 @@ test("Agent HTTP resume shares the new handle even when plugin snapshots arrive 
     const suspended = frames(await postStream(agentPath + "/stream", { input: "question" })).at(-1)!;
     expect(suspended.payload.state.status).toBe("suspended");
     const oldHandle = pending[0]!.event.handleId;
-    const c = `/api/controllers/${controller.id}`;
+    const c = `/api/agents/${controller.agent.id}`;
     const { data: session } = await host.request(c + "/sessions", "POST", {});
     const s = c + "/sessions/" + session.id;
-    await host.request(s + "/thread/switch", "POST", { threadId: suspended.threadId });
+    await host.request(s + "/thread", "PUT", { threadId: suspended.threadId });
     const resumed = frames(await postStream(agentPath + "/resume", {
       threadId: suspended.threadId, interruptId: suspended.payload.state.interrupt.id, value: true,
     })).at(-1)!;

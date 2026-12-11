@@ -111,7 +111,7 @@ test("disconnect detaches a viewer, while shutdown closes an open SSE connection
     },
   } }));
   const client = new TessarClient({ baseURL: host.url });
-  const session = await client.getController("main").createSession();
+  const session = await client.getAgent("assistant").sessions.create();
   try {
     await session.thread.create();
     const first = (await session.state.stream())[Symbol.asyncIterator]();
@@ -121,7 +121,7 @@ test("disconnect detaches a viewer, while shutdown closes an open SSE connection
     await first.return?.();
     gate.resolve();
     await expect.poll(async () => (await session.state.get()).status).toBe("completed");
-    const response = await fetch(host.url + `/api/controllers/main/sessions/${session.id}/state/stream`, {
+    const response = await fetch(host.url + `/api/agents/assistant/sessions/${session.id}/state/stream`, {
       headers: { "x-slow-viewer": "true" },
     });
     const reader = response.body!.getReader();

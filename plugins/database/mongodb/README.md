@@ -71,7 +71,7 @@ Use `backend.records.append/get/list` for independent JSON entries, or
 `tessar_records` collection stores entries separately from conversation versions
 and checkpoints; initialization adds it and its indexes to existing databases.
 Each append is an atomic document insert. See
-[independent records](../../../examples/guide/storage.md#store-independent-json-records)
+[independent records](../../../examples/guide/guides/storage.md)
 for parameters, scope filtering, duplicate identity behavior and pagination.
 
 ## Independent vector storage

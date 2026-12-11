@@ -163,7 +163,7 @@ test.each([["adapter", startServer], ["self-host", startSelfHost]] as const)("%s
   const remoteAgent = client.getAgent(agent.id);
   const result = await remoteAgent.generate("choose");
   expect(result.status).toBe("suspended");
-  const session = await client.getController(controller.id).createSession();
+  const session = await remoteAgent.sessions.create();
   await session.thread.switch(result.threadId);
   const events = await session.state.stream({ signal: AbortSignal.timeout(3000) });
   const iterator = events[Symbol.asyncIterator]();

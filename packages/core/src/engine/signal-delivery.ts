@@ -366,7 +366,7 @@ export async function applySignals(
   });
   box.applied.push(...temporary);
   box.pending.splice(0, transient.length);
-  for (const id of ids) {
+  for (const id of values.keys()) {
     box.reservations.get(id)?.();
     box.reservations.delete(id);
   }

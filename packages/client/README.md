@@ -24,19 +24,18 @@ for await (const event of await agent.stream("Explain the result")) {
 }
 ```
 
-Each direct Agent call starts its own execution with a new Thread. For a continuing conversation, use an explicitly registered Controller and Session, described in the [client guide](../../examples/guide/client.md).
+Each direct Agent call starts its own execution with a new Thread. For a continuing conversation, use `agent.sessions` on an Agent the server registered through a Controller (its descriptor has `links.sessions`), described in the [client guide](../../examples/guide/guides/client.md).
 
 ## Configuration and resources
 
 `baseURL` is required and includes any integration prefix: `https://example.com/tessar` calls `/tessar/api/...`. Optional `headers`, `credentials` and a native-compatible `fetch` override apply to JSON and SSE requests. Authentication and CORS policy belong to the application/server. This package has no runtime or peer dependencies: installing it does not install `@tessar/core`, `@tessar/server` or `zod`. Its JSON request/response types are self-contained; core is used only as a compatibility oracle in repository tests.
 
-`getAgent`, `getController`, `controller.getSession` and `session.thread.get` construct local handles without fetching or creating server resources. Call `info()` to fetch their descriptors. `createSession` and thread `create/switch/fork` return handles using the response ID without a second request. Lists retain the server's arrays or `{ items, nextCursor }` pages.
+`getAgent`, `agent.sessions.get` and `session.thread.get` construct local handles without fetching or creating server resources. Call `info()` to fetch their descriptors. `agent.sessions.create` and thread `create/switch/fork` return handles using the response ID without a second request. Lists retain the server's arrays or `{ items, nextCursor }` pages.
 
 | Resource | Methods |
 | --- | --- |
-| Client | listAgents, getAgent, listControllers, getController |
-| Agent | info, listTool, generate, stream, resume, sendSignal, abort |
-| Controller | info, createSession, getSession, listSessions; records.append/get/list |
+| Client | listAgents, getAgent |
+| Agent | info, listTool, generate, stream, resume, sendSignal, abort; sessions.create/get/list; records.append/get/list |
 | Session | info, close, followUp, resume, recover, abort; queue.info; model.info/list/switch/setEffort; state.get/stream |
 | Session thread | create, get, list, switch, rename, fork, delete, purge |
 | Thread | info, snapshot, getHistory, listCheckpoints, getCheckpoint, getStream, getInterrupt, listStreams, listTurns, listModelAttempts, listToolExecutions, listInterrupts |

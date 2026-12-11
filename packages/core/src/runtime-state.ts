@@ -255,15 +255,8 @@ export class StateView {
                 ...tool,
                 status: event.payload.status,
                 result: event.payload.result,
+                ...(event.payload.error ? { error: event.payload.error } : {}),
               }
-              : tool,
-          ),
-        });
-      case toolEvents.error:
-        return this.update({
-          tools: this.value.tools.map((tool) =>
-            tool.id === event.payload.toolExecutionId
-              ? { ...tool, status: "failed", error: event.payload.error }
               : tool,
           ),
         });

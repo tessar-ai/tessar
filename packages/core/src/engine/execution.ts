@@ -72,7 +72,7 @@ export async function execute(
           streamHooks.before,
           cursor.payload as any,
         );
-        if (result?.decision === "deny" || result?.decision === "stop") {
+        if (result?.decision === "stop") {
           await execution.finish(
             frame,
             "stopped",
@@ -267,7 +267,7 @@ export async function execute(
     const before = await execution.hook(frame, streamHooks.before, {
       input: input.messages,
     });
-    if (before?.decision === "deny" || before?.decision === "stop") {
+    if (before?.decision === "stop") {
       await execution.finish(
         frame,
         "stopped",

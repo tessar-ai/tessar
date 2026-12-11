@@ -140,7 +140,7 @@ from that project, reads optional `.env`, handles TypeScript source and relative
 exit nonzero. SIGINT/SIGTERM shut down HTTP and runtime. No watch/reload or UI is
 included. Existing scaffolds still run a single SDK prompt with `npm start`;
 add the entry above to expose their runtime as a server. Configure native Fastify
-options, routes, hooks or plugins as shown in the [server guide](../../examples/guide/server.md).
+options, routes, hooks or plugins as shown in the [server guide](../../examples/guide/guides/server.md).
 Use a matching `@tessar/server` version with this CLI. Application integrations
 use their backend's normal command rather than this CLI command.
 

@@ -201,6 +201,8 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/sandbox: {}
+
   packages/server:
     dependencies:
       fastify:

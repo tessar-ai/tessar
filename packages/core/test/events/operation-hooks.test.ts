@@ -15,7 +15,7 @@ it("exports prefix-free event groups with camelCase keys for hyphenated strings"
   expect(hooks.session.created).toBe("session.created");
   expect(hooks.thread.beforeDelete).toBe("thread.before-delete");
   expect(hooks.session.model.beforeChange).toBe("session.model.before-change");
-  expect(hooks.session.threadSwitched).toBe("session.thread-switched");
+  expect(hooks.session.thread.switched).toBe("session.thread.switched");
   const check = (value: unknown, path: string): void => {
     if (typeof value === "string") {
       expect(
@@ -432,7 +432,7 @@ it("awaits model policy, keeps selection on denial and exposes the correct Sessi
               return deny ? { decision: "deny" } : { decision: "allow" };
             },
           );
-          tessar.hook(hooks.session.modelChanged, (event) => {
+          tessar.hook(hooks.session.model.changed, (event) => {
             seen.push(event.payload.model.modelId);
           });
         },
@@ -476,7 +476,7 @@ it("keeps thread selection on denied switch and rejects reentrant control withou
               return deny ? { decision: "deny" } : { decision: "allow" };
             },
           );
-          tessar.hook(hooks.session.threadSwitched, (event) => {
+          tessar.hook(hooks.session.thread.switched, (event) => {
             changed.push(event.payload.threadId);
           });
         },

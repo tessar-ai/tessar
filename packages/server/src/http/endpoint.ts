@@ -2,10 +2,12 @@ import type { Scope } from "@tessar/core";
 import { HTTP_STATUS } from "./protocol.js";
 import type { StateSubscription } from "./sse.js";
 
-const METHOD = { GET: "GET", POST: "POST", DELETE: "DELETE" } as const;
+const METHOD = { GET: "GET", POST: "POST", PUT: "PUT", PATCH: "PATCH", DELETE: "DELETE" } as const;
 
 export interface EndpointRequest {
   readonly scope?: Scope;
+  /** Mount prefix of the API, for links to other resources. */
+  readonly prefix: string;
   param(name: string): string | undefined;
   queries(): Record<string, string[]>;
   readJson(): unknown | Promise<unknown>;
@@ -25,6 +27,8 @@ export class EndpointRouter {
   readonly routes: Endpoint[] = [];
   get(path: string, handle: Endpoint["handle"]): void { this.routes.push({ method: METHOD.GET, path, handle }); }
   post(path: string, handle: Endpoint["handle"]): void { this.routes.push({ method: METHOD.POST, path, handle }); }
+  put(path: string, handle: Endpoint["handle"]): void { this.routes.push({ method: METHOD.PUT, path, handle }); }
+  patch(path: string, handle: Endpoint["handle"]): void { this.routes.push({ method: METHOD.PATCH, path, handle }); }
   delete(path: string, handle: Endpoint["handle"]): void { this.routes.push({ method: METHOD.DELETE, path, handle }); }
 }
 

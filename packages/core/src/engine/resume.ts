@@ -20,7 +20,7 @@ import type { StorageBackend } from "../state/storage-ports.js";
 import type { RegistryLease } from "../plugins/registry.js";
 import type { InterruptionDefinition } from "./interrupt.js";
 import type { ControlDecision } from "../events/type.js";
-import { validateDecision } from "../events/decision.js";
+import { isTerminalDecision, validateDecision } from "../events/decision.js";
 import { ExecutionPhase, type InterruptRecord } from "../state/schema.js";
 
 const EXECUTION_TRANSITION = "ExecutionTransition";
@@ -390,9 +390,7 @@ async function prepareResumeFrame(
       if (!cursor) fail(ERROR_CODE.RESUME_INCOMPATIBLE, "Missing continuation cursor");
       const previous = cursor.decisions.at(-2) as ControlDecision | undefined;
       resolved =
-        previous && ["deny", "stop"].includes(previous.decision)
-          ? previous
-          : decision;
+        isTerminalDecision(previous) ? previous! : decision;
       cursor.decisions = [
         ...cursor.decisions.slice(0, -1),
         resolved as unknown as JsonValue,

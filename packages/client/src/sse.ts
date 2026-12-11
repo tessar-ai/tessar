@@ -2,7 +2,7 @@ import { CLIENT_ERROR_CODE, TessarClientError } from "./errors.js";
 import { MIME, HEADER, isObject } from "./transport.js";
 import type { StateEvent } from "./types.js";
 
-const STATE_CHANGED = "state_changed";
+const STATE_CHANGED = "state.changed";
 const ABORT_EVENT = "abort";
 const SSE_FIELD = { EVENT: "event", DATA: "data" } as const;
 export interface StateStream extends AsyncIterable<StateEvent> { }

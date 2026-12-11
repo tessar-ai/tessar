@@ -144,7 +144,7 @@ export async function loop(
         turnId: turn.id,
         hadTools,
       });
-      if (decision?.decision === "stop" || decision?.decision === "deny") {
+      if (decision?.decision === "stop") {
         await context.finish(
           frame,
           "stopped",

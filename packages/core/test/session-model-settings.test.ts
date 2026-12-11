@@ -37,10 +37,7 @@ it("persists current model options before separate option/model notifications an
     const session = await controller.createSession();
     const events: string[] = [];
     session.subscribe((event) => {
-      if (
-        event.type === "session.model-changed" ||
-        event.type === "session.model.options-changed"
-      ) {
+      if (event.type === "session.model.changed") {
         events.push(event.type);
         expect(session.model.info().options).toEqual(event.payload.options);
       }
@@ -61,11 +58,11 @@ it("persists current model options before separate option/model notifications an
     const options = session.model.info().options as JsonObject;
     await session.model.switch("test", options);
     expect(events).toEqual([
-      "session.model.options-changed",
-      "session.model.options-changed",
+      "session.model.changed",
+      "session.model.changed",
     ]);
     await session.model.switch("next");
-    expect(events).toContain("session.model-changed");
+    expect(events).toHaveLength(3);
     expect(Object.isFrozen(session.model.info())).toBe(true);
   } finally {
     await controller.dispose();

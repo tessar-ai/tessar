@@ -37,7 +37,7 @@ const schemas: Record<string, Schema> = {
   },
 };
 
-function requestSchema(path: string): Schema | undefined {
+function requestSchema(path: string, method: string): Schema | undefined {
   const scoped = { id: string, scope: object, metadata: object };
   if (/\/agents\/:agentId\/(generate|stream)$/.test(path)) return shape({
     input: ref("Input"), options: shape({
@@ -51,11 +51,11 @@ function requestSchema(path: string): Schema | undefined {
   if (path.endsWith("/resume")) return shape({ interruptId: string, value: {}, model: ref("ModelRef") }, ["interruptId", "value"]);
   if (path.endsWith("/recover")) return shape({ streamId: string, model: ref("ModelRef") }, ["streamId"]);
   if (path.endsWith("/abort")) return shape({ reason: string });
-  if (path.endsWith("/model/switch")) return shape({ modelId: string, options: object }, ["modelId"]);
+  if (path.endsWith("/model")) return shape({ modelId: string, options: object }, ["modelId"]);
   if (path.endsWith("/model/effort")) return shape({ level: string }, ["level"]);
   if (path.endsWith("/threads")) return shape({ id: string, title: string, messages: array(ref("Message")), metadata: object });
-  if (path.endsWith("/thread/switch")) return shape({ threadId: string }, ["threadId"]);
-  if (path.endsWith("/rename")) return shape({ title: string }, ["title"]);
+  if (path.endsWith("/thread")) return shape({ threadId: string }, ["threadId"]);
+  if (method === "PATCH" && path.endsWith("/:threadId")) return shape({ title: string }, ["title"]);
   if (path.endsWith("/fork")) return shape({ id: string, atCheckpointId: string, atMessageId: string, metadata: object });
   if (path.endsWith("/records/:namespace")) return shape({ id: string, scope: object, data: {} }, ["data"]);
   return undefined;
@@ -64,10 +64,11 @@ function requestSchema(path: string): Schema | undefined {
 function success(path: string, method: string): { status: number; schema?: Schema; streaming?: boolean } {
   if (path.endsWith("/generate")) return { status: 200, schema: ref("Outcome") };
   if (path.endsWith("/state/stream") || /\/agents\/:agentId\/(stream|resume)$/.test(path)) return { status: 200, streaming: true };
-  if (method === "DELETE" || /\/(close|abort|rename|purge|signals|model\/switch|model\/effort)$/.test(path)) return { status: 204 };
+  if (method === "PUT" && path.endsWith("/thread")) return { status: 200, schema: object };
+  if (method === "DELETE" || method === "PUT" || method === "PATCH" || /\/(close|abort|signals)$/.test(path)) return { status: 204 };
   if (method === "POST") return { status: /\/(follow-up|resume|recover)$/.test(path) ? 202 : /\/(sessions|threads|fork|records\/:namespace)$/.test(path) ? 201 : 200, schema: object };
   if (path.endsWith("/state")) return { status: 200, schema: ref("State") };
-  if (/^\/api\/(agents|controllers)$/.test(path) || /\/(tools|models)$/.test(path)) return { status: 200, schema: array(object) };
+  if (path === "/api/agents" || /\/(tools|models)$/.test(path)) return { status: 200, schema: array(object) };
   if (/\/(sessions|threads|history|checkpoints|streams|turns|model-attempts|tool-executions|interrupts|records\/:namespace)$/.test(path)) return { status: 200, schema: ref("Page") };
   return { status: 200, schema: object };
 }
@@ -82,7 +83,7 @@ export function openapiDocument(routes: readonly { path: string; method: string 
     if (route.method === "GET") {
       const paged = success(route.path, route.method).schema?.$ref === "#/components/schemas/Page";
       const query = [...(paged ? ["limit", "cursor"] : []),
-      ...(/\/api\/controllers\/:controllerId\/(sessions|records\/:namespace(?:\/:recordId)?)$/.test(route.path) ? ["scope"] : []),
+      ...(/\/api\/agents\/:agentId\/(sessions|records\/:namespace(?:\/:recordId)?)$/.test(route.path) ? ["scope"] : []),
       ...(route.path.endsWith("/history") ? ["atCheckpointId"] : []),
       ...(/\/(streams|turns|model-attempts|tool-executions|interrupts)$/.test(route.path) ? ["status"] : [])];
       for (const name of query) parameters.push({
@@ -90,16 +91,20 @@ export function openapiDocument(routes: readonly { path: string; method: string 
         ...(name === "scope" ? { description: "JSON-encoded scope object" } : {})
       });
     }
+    if (route.method === "DELETE" && route.path.endsWith("/:threadId")) parameters.push({
+      name: "permanent", in: "query", required: false, schema: { type: "boolean" },
+      description: "true purges a thread that was already soft-deleted; otherwise the thread is soft-deleted",
+    });
     const result = success(route.path, route.method);
     const responses: Record<string, unknown> = {
       [result.status]: {
-        description: result.streaming ? "SSE state_changed snapshots; disconnect detaches the viewer without aborting execution" : result.status === 204 ? "No content" : "Success",
+        description: result.streaming ? "SSE state.changed snapshots; disconnect detaches the viewer without aborting execution" : result.status === 204 ? "No content" : "Success",
         ...(result.streaming ? { content: { "text/event-stream": { schema: string } } } : result.schema ? { content: { "application/json": { schema: result.schema } } } : {})
       }
     };
     for (const [status, description] of [[HTTP_STATUS.BAD_REQUEST, "Invalid request"], [HTTP_STATUS.UNAUTHORIZED, "Authentication required"], [HTTP_STATUS.FORBIDDEN, "Request not permitted"], [HTTP_STATUS.NOT_FOUND, "Resource not found"], [HTTP_STATUS.CONFLICT, "State conflict"], [HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large"], [HTTP_STATUS.TOO_MANY_REQUESTS, "Pending input capacity exceeded"], [HTTP_STATUS.INTERNAL_SERVER_ERROR, "Unexpected error"], [HTTP_STATUS.BAD_GATEWAY, "Provider error"], [HTTP_STATUS.SERVICE_UNAVAILABLE, "Unavailable runtime or storage"]] as const)
       responses[status] = { description, content: { "application/json": { schema: ref("Error") } } };
-    const body = route.method === "POST" ? requestSchema(route.path) : undefined;
+    const body = ["POST", "PUT", "PATCH"].includes(route.method) ? requestSchema(route.path, route.method) : undefined;
     (paths[path] ??= {})[route.method.toLowerCase()] = {
       operationId: route.method.toLowerCase() + route.path.replace(/[^A-Za-z0-9]+/g, "_"), parameters,
       ...(body ? { requestBody: { required: true, content: { "application/json": { schema: body } } } } : {}), responses,

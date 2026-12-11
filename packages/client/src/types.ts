@@ -57,21 +57,21 @@ export interface RecordsOptions extends ScopedPageOptions { namespace: string }
 export interface Page<T> { items: readonly T[]; nextCursor: string | null }
 export interface AgentInfo {
   id: string;
-  controllerId?: string;
   model: ModelRef;
   instructions: Serialized<Instruction>;
   limits: StreamLimits;
+  /** `sessions` is present only when the Agent supports sessions. */
+  links: { sessions?: string };
 }
-export interface ControllerInfo { id: string; agentId: string; ready: boolean }
 export interface SessionInfo {
-  id: string; controllerId: string; agentId: string; scope: Scope; metadata: JsonObject;
+  id: string; agentId: string; scope: Scope; metadata: JsonObject;
   selectedThreadId: string | null; model: ModelInfo; idle: boolean; disposed: boolean;
 }
 export interface ThreadDescriptor { id: string; scope: Scope }
 export interface ToolInfo { name: string; description: string; inputSchema: JsonObject }
 export type ModelInfo = Serialized<SessionModelInfo> & { options?: JsonObject };
 export type State = Serialized<RuntimeState>;
-export type StateEvent = Serialized<EventContext> & { type: "state_changed"; timestamp: string; payload: { state: State } };
+export type StateEvent = Serialized<EventContext> & { type: "state.changed"; timestamp: string; payload: { state: State } };
 export type GenerateResult = Serialized<GenerateOutcome>;
 export type SessionData = Serialized<SessionRecord>;
 export type ThreadData = Serialized<ThreadInfo>;

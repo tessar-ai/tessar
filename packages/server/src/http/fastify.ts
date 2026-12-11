@@ -70,7 +70,7 @@ export function registerFastifyApi(
         bodies.delete(request);
         const scope = auth ? await authenticate(webRequest(request, reply, prefix, body?.raw), auth) : undefined;
         const result = await handleEndpoint(runtime, endpoint, {
-          scope, param: name => request.params[name], readJson: () => {
+          scope, prefix, param: name => request.params[name], readJson: () => {
             if (body?.error) throw body.error;
             return request.body;
           },

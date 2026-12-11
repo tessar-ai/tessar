@@ -16,7 +16,7 @@ async function host(model = new ScriptedProvider([]), plugins: Plugin[] = []) {
   await runtimeFor(tessar).ready();
   const application = new ServerApplication(runtimeFor(tessar));
   const request = (path: string, init?: RequestInit) => application.fetch(new Request("http://test" + path, init));
-  const base = "/api/controllers/" + controller.id + "/sessions";
+  const base = "/api/agents/" + controller.agent.id + "/sessions";
   return {
     tessar, controller, handles, request, base,
     async create(options: Record<string, unknown> = {}) {

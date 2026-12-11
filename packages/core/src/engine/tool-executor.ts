@@ -224,6 +224,7 @@ async function publishResults(
         toolCallId: record.toolCallId,
         result: message,
         status: record.status,
+        error: record.error,
         startedAt: record.startedAt,
         endedAt: record.endedAt,
       },
@@ -336,29 +337,19 @@ export async function callTools(
       }
     } catch (error) {
       saveResult(record, toolFailure(record, error), context);
-      await context.hook(
-        frame,
-        toolHooks.error,
-        {
-          toolExecutionId: record.id,
-          error: record.error!,
-          startedAt: record.startedAt,
-          endedAt: record.endedAt,
-        },
-        record.id,
-      );
     }
     await context.commit(frame, EXECUTION_TRANSITION);
   }
 
   let next = 0,
+    end = 0,
     waiting = false;
   const failures: { error: unknown }[] = [];
   const worker = async () => {
     while (
       !failures.length &&
       !waiting &&
-      next < prepared.length &&
+      next < end &&
       !frame.sink.controller.signal.aborted
     ) {
       const { record, tool, input } = prepared[next++]!;
@@ -422,17 +413,6 @@ export async function callTools(
         } catch (error) {
           result = toolFailure(record, error);
           record.endedAt = context.clock.now();
-          await context.hook(
-            frame,
-            toolHooks.error,
-            {
-              toolExecutionId: record.id,
-              error: record.error!,
-              startedAt: record.startedAt,
-              endedAt: record.endedAt,
-            },
-            record.id,
-          );
         }
         saveResult(record, result, context);
         await context.commit(frame, EXECUTION_TRANSITION);
@@ -452,12 +432,23 @@ export async function callTools(
       }
     }
   };
-  await Promise.all(
-    Array.from(
-      { length: Math.min(context.toolConcurrency, prepared.length) },
-      worker,
-    ),
-  );
+  // Calls run in batches: consecutive shared tools together, each exclusive tool alone.
+  while (
+    !failures.length &&
+    !waiting &&
+    next < prepared.length &&
+    !frame.sink.controller.signal.aborted
+  ) {
+    end = next + 1;
+    if (!prepared[next]!.tool.exclusive)
+      while (end < prepared.length && !prepared[end]!.tool.exclusive) end++;
+    await Promise.all(
+      Array.from(
+        { length: Math.min(context.toolConcurrency, end - next) },
+        worker,
+      ),
+    );
+  }
   // A pre-dispatch cancellation must not hide an unknown in-flight outcome.
   const failure =
     failures.find((value) => errorInfo(value.error).code !== ERROR_CODE.CANCELLED) ??

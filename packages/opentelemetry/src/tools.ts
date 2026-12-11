@@ -30,10 +30,6 @@ export function registerToolHooks(
     );
     state.tools.set(event.payload.toolExecutionId, span);
   });
-  tessar.hook(tool.error, (event) => {
-    const span = current(event)?.tools.get(event.payload.toolExecutionId);
-    if (span) failure(span, "tool", event.payload.error);
-  });
   tessar.hook(tool.end, (event, context) => {
     const state = current(event);
     if (!state) return;
@@ -62,6 +58,7 @@ export function registerToolHooks(
         toolParameters: definition?.jsonSchema,
       },
     });
+    if (event.payload.error) failure(span, "tool", event.payload.error);
     end(span, event, event.payload.endedAt);
     state.tools.delete(event.payload.toolExecutionId);
     state.calls.delete(event.payload.toolCallId);

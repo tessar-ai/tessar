@@ -83,7 +83,7 @@ try {
     assert.equal(state.messages.at(-1).content[0].text, "benchmark answer");
     if (i >= warmups) { first.push(firstAt - start); complete.push(completedAt - start); }
   }
-  const session = await client.getController("bench").createSession();
+  const session = await client.getAgent("benchmark").sessions.create();
   await session.thread.create({ title: "SSE viewer benchmark" });
   const stop = new AbortController();
   const subscriptions = [];

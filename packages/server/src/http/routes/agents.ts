@@ -1,5 +1,5 @@
 import { json, noContent, type EndpointRequest, type EndpointRouter } from "../endpoint.js";
-import { EventEnvelope, stateChanged, stream as streamEvents, errorInfo, errorFromInfo, type StreamEvent } from "@tessar/core";
+import { EventEnvelope, stateChanged, stream as streamEvents, errorInfo, errorFromInfo, type Agent, type StreamEvent } from "@tessar/core";
 import { agentDescriptor } from "../descriptors.js";
 import { body, required, bad, safeError, validateFields, ROUTE_PARAM, HTTP_ERROR_MESSAGE, HTTP_STATUS, wireModel } from "../protocol.js";
 import type { RuntimeRegistry } from "../../runtime/runtime-registry.js";
@@ -8,13 +8,17 @@ import type { ThreadStateHub } from "../../runtime/thread-state-hub.js";
 import { scoped } from "../access.js";
 
 const AGENTS_PATH = "/api/agents";
-const AGENT_PATH = AGENTS_PATH + "/:agentId";
+export const AGENT_PATH = AGENTS_PATH + "/:agentId";
+/** Sessions exist only for an Agent registered through a Controller; the descriptor links them then. */
+export const SESSIONS_SEGMENT = "/sessions";
 const CONSUMER_TARGET = "consumer";
 const FAILED_STATUS = "failed";
 export function registerAgents(app: EndpointRouter, runtimes: () => RuntimeRegistry, hub: ThreadStateHub) {
   const getAgent = (c: EndpointRequest) => required(runtimes().agents.get(c.param(ROUTE_PARAM.AGENT_ID)!));
-  app.get(AGENTS_PATH, c => json([...runtimes().agents.values()].map(agent => agentDescriptor(agent, runtimes().agentControllers.get(agent.id)))));
-  app.get(AGENT_PATH, c => json(agentDescriptor(getAgent(c), runtimes().agentControllers.get(getAgent(c).id))));
+  const describe = (c: EndpointRequest, agent: Agent) => agentDescriptor(agent, runtimes().agentControllers.has(agent.id)
+    ? c.prefix + AGENTS_PATH + "/" + encodeURIComponent(agent.id) + SESSIONS_SEGMENT : undefined);
+  app.get(AGENTS_PATH, c => json([...runtimes().agents.values()].map(agent => describe(c, agent))));
+  app.get(AGENT_PATH, c => json(describe(c, getAgent(c))));
   app.get(AGENT_PATH + "/tools", c => json(getAgent(c).listTool().map(tool => ({
     name: tool.name, description: tool.description, inputSchema: tool.jsonSchema,
   }))));
