@@ -189,5 +189,3 @@ all durable publication, ownership, retry and recovery boundaries. This profile
 does not authorize dropping checkpoints or reducing validation at storage trust
 boundaries, and does not yet establish a Rust implementation target.
 
-The follow-up [commit analysis](commit-pipeline.md) records the measurements and
-subsequent optimization.

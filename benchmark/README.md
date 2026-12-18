@@ -66,31 +66,39 @@ stream through EOF. Compare each case only with its matching baseline. A full
 CPU profile also includes setup, GC and teardown; use it to locate work, not to
 attribute every sample to the timed interval.
 
+Measured on 2026-12-18 at commit `e287d85`: Windows x64, Node 24.22.2, Intel Core
+i7-12650H, memory storage. Median of five samples per case, one run.
+
+| Case | Median |
+| --- | ---: |
+| `tools-short` | 84.8 ms |
+| `tools-history` | 223.3 ms |
+| `stream-short` | 9.4 ms |
+| `stream-history` | 25.0 ms |
+| `stream-plugins` | 81.3 ms |
+| `session-tools-history` | 365.8 ms |
+| `session-stream-history` | 38.0 ms |
+
 ## Other benchmarks
 
 | Area | Run or report |
 | --- | --- |
 | Session and Thread lifecycle, storage calls and capability registration | `node --expose-gc benchmark/core-lifecycle.mjs` · [report](core-lifecycle.md) |
-| Filesystem read, including full 2,000-line and 50 KiB pages | [setup and results](fs-read.md) |
-| Filesystem writes and implementation parity (historical Rust results) | [setup and results](fs-write.md) |
 | Workspace command execution and output tail | [setup and results](workspace-exec.md) |
 | Logger file writes and agent logging | `node benchmark/logger.mjs` · [report](logger.md) |
 | Self-hosted JSON requests, SSE task completion and viewer RSS | `node benchmark/server-self-host.mjs fastify` |
 
 The server benchmark starts the built CLI and exercises the server with
-`TessarClient`. The historical self-host migration comparison used Windows,
-Node 24.22.2, eight JSON workers, 60 tasks and 32 concurrent SSE viewers.
+`TessarClient`. Measured on 2026-12-18 at commit `e287d85` with Fastify: Windows x64, Node 24.22.2,
+eight JSON workers sending 80 requests each, 60 tasks and 32 concurrent SSE viewers.
 
-| Historical metric | Hono | Fastify |
-| --- | ---: | ---: |
-| JSON requests per second | 4,205 | 4,587 |
-| JSON latency p95 | 3.98 ms | 3.64 ms |
-| First SSE event p95 | 2.52 ms | 2.62 ms |
-| Task completion p95 | 15.67 ms | 13.26 ms |
-| Process RSS with 32 SSE viewers | 151.7 MiB | 157.3 MiB |
-
-Earlier Core measurements are recorded in [execution analysis](analysis.md),
-[checkpoint analysis](commit-pipeline.md) and [memory lifecycle](memory-lifecycle.md).
+| Metric | Fastify |
+| --- | ---: |
+| JSON requests per second | 4,351 |
+| JSON latency p95 | 3.62 ms |
+| First SSE event p95 | 2.91 ms |
+| Task completion p95 | 14.99 ms |
+| Process RSS with 32 SSE viewers | 154.5 MiB |
 
 ## PostgreSQL execution comparison
 
